@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Client Record Search — OIS Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:          #f0faf4;
+      --card:        #ffffff;
+      --border:      #c6e8d4;
+      --accent:      #16a34a;
+      --accent2:     #15803d;
+      --green-light: #dcfce7;
+      --text:        #14432a;
+      --muted:       #4d7c5f;
+      --red:         #dc2626;
+      --shadow:      0 2px 8px rgba(20,67,42,.09);
+      --shadow-lg:   0 8px 32px rgba(20,67,42,.13);
+    }
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    html { font-size:16px; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    /* ===== HEADER ===== */
+    .site-header {
+      background: linear-gradient(135deg,#16a34a,#15803d);
+      padding: 1.2rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      box-shadow: 0 2px 12px rgba(22,163,74,.25);
+    }
+    .logo-box {
+      width:44px; height:44px; background:rgba(255,255,255,.2);
+      border-radius:12px; display:grid; place-items:center;
+      font-size:1.4rem; flex-shrink:0;
+    }
+    .header-text h1 {
+      font-family:'Syne',sans-serif; font-size:1.1rem;
+      font-weight:800; color:#fff; line-height:1.2;
+    }
+    .header-text p { font-size:.78rem; color:rgba(255,255,255,.8); margin-top:.1rem; }
+    .header-badge {
+      margin-left:auto;
+      background:rgba(255,255,255,.18); color:#fff;
+      font-size:.72rem; font-weight:600; padding:.3rem .8rem;
+      border-radius:20px; border:1px solid rgba(255,255,255,.3);
+    }
+
+    /* ===== MAIN ===== */
+    .main-wrap {
+      flex:1; max-width:760px; width:100%;
+      margin:0 auto; padding:2.5rem 1.5rem 3rem;
+    }
+
+    /* ===== SEARCH SECTION ===== */
+    .search-section { text-align:center; margin-bottom:2rem; }
+    .search-icon { font-size:3.2rem; display:block; margin-bottom:.7rem; }
+    .search-section h2 {
+      font-family:'Syne',sans-serif; font-size:1.65rem; font-weight:800;
+      color:var(--text); margin-bottom:.4rem;
+    }
+    .search-section > p { color:var(--muted); font-size:.93rem; margin-bottom:1.6rem; }
+
+    .search-box-wrap {
+      display:flex; gap:.7rem;
+      max-width:580px; margin:0 auto;
+    }
+    .search-input-group {
+      flex:1; display:flex; align-items:center; gap:.7rem;
+      background:var(--card); border:2px solid var(--border);
+      border-radius:12px; padding:.75rem 1.1rem;
+      box-shadow:var(--shadow);
+      transition:border .2s, box-shadow .2s;
+    }
+    .search-input-group:focus-within {
+      border-color:var(--accent);
+      box-shadow:0 0 0 4px rgba(22,163,74,.12);
+    }
+    .search-input-group .s-icon { color:var(--muted); font-size:1.1rem; flex-shrink:0; }
+    .search-input-group input {
+      border:none; background:none; outline:none;
+      font-family:'DM Sans',sans-serif; font-size:.97rem;
+      color:var(--text); width:100%;
+    }
+    .search-input-group input::placeholder { color:#a7c4b5; }
+    .btn-search {
+      background:linear-gradient(135deg,#16a34a,#15803d);
+      color:#fff; border:none; border-radius:12px;
+      padding:.75rem 1.5rem;
+      font-family:'Syne',sans-serif; font-size:.92rem; font-weight:700;
+      cursor:pointer; white-space:nowrap;
+      box-shadow:0 3px 10px rgba(22,163,74,.3);
+      transition:opacity .2s, transform .15s;
+    }
+    .btn-search:hover { opacity:.9; transform:translateY(-1px); }
+    .search-hint { font-size:.78rem; color:var(--muted); margin-top:.7rem; }
+
+    /* ===== STATES ===== */
+    .result-area { margin-top:1.5rem; }
+
+    .loading-state { text-align:center; padding:3rem; display:none; }
+    .spinner {
+      width:38px; height:38px;
+      border:3.5px solid var(--green-light);
+      border-top-color:var(--accent);
+      border-radius:50%;
+      animation:spin .7s linear infinite;
+      margin:0 auto .9rem;
+    }
+    @keyframes spin { to{ transform:rotate(360deg); } }
+    .loading-state p { color:var(--muted); font-size:.9rem; }
+
+    .not-found-state { text-align:center; padding:3rem; display:none; }
+    .not-found-state .nf-icon { font-size:3.2rem; margin-bottom:.8rem; }
+    .not-found-state h3 {
+      font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:800;
+      color:var(--text); margin-bottom:.5rem;
+    }
+    .not-found-state p { color:var(--muted); font-size:.88rem; line-height:1.7; }
+
+    /* ===== MULTI RESULTS ===== */
+    .multi-results { display:none; }
+    .multi-results h3 {
+      font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700;
+      color:var(--text); margin-bottom:.9rem;
+    }
+    .result-list { display:flex; flex-direction:column; gap:.6rem; }
+    .result-item {
+      background:var(--card); border:1.5px solid var(--border);
+      border-radius:12px; padding:1rem 1.2rem;
+      display:flex; align-items:center; gap:.9rem;
+      cursor:pointer;
+      transition:border-color .18s, box-shadow .18s, background .18s;
+      box-shadow:var(--shadow);
+    }
+    .result-item:hover {
+      border-color:var(--accent);
+      box-shadow:0 4px 16px rgba(22,163,74,.15);
+      background:#f0fdf4;
+    }
+    .ri-avatar {
+      width:42px; height:42px;
+      background:linear-gradient(135deg,#16a34a,#15803d);
+      border-radius:50%; display:grid; place-items:center;
+      font-size:1rem; font-weight:800; color:#fff; flex-shrink:0;
+    }
+    .ri-info { flex:1; min-width:0; }
+    .ri-name {
+      font-weight:700; font-size:.95rem; color:var(--text);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .ri-meta {
+      font-size:.76rem; color:var(--muted); margin-top:.18rem;
+      display:flex; gap:.4rem; align-items:center; flex-wrap:wrap;
+    }
+    .ri-arrow { color:var(--muted); font-size:1.2rem; }
+
+    /* ===== CLIENT CARD ===== */
+    .client-card {
+      background:var(--card); border:1.5px solid var(--border);
+      border-radius:18px; box-shadow:var(--shadow-lg);
+      overflow:hidden; display:none;
+      animation:fadeUp .3s ease;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+    .card-header {
+      background:linear-gradient(135deg,#f0fdf4,#dcfce7);
+      padding:1.6rem 1.8rem;
+      display:flex; align-items:center; gap:1.2rem;
+      border-bottom:1.5px solid var(--border);
+    }
+    .c-avatar {
+      width:62px; height:62px;
+      background:linear-gradient(135deg,#16a34a,#15803d);
+      border-radius:50%; display:grid; place-items:center;
+      font-size:1.6rem; font-weight:800; color:#fff;
+      flex-shrink:0; box-shadow:0 4px 14px rgba(22,163,74,.3);
+    }
+    .c-name-area { flex:1; min-width:0; }
+    .c-name-area h3 {
+      font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800;
+      color:var(--text); line-height:1.2;
+    }
+    .c-badges {
+      display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.4rem; align-items:center;
+    }
+
+    .badge {
+      display:inline-block; padding:.22rem .65rem;
+      border-radius:20px; font-size:.72rem; font-weight:700;
+    }
+    .b-id       { background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; }
+    .b-burial   { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+    .b-medical  { background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; }
+    .b-edu      { background:#ede9fe; color:#6d28d9; border:1px solid #ddd6fe; }
+    .b-calamity { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
+    .b-solicitation { background:#ecfeff; color:#0e7490; border:1px solid #a5f3fc; }
+    .b-claimed  { background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; }
+    .b-not      { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+    .b-process  { background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
+    .b-dup      { background:#ede9fe; color:#6d28d9; border:1px solid #ddd6fe; }
+
+    .card-body { padding:1.5rem 1.8rem; }
+
+    .sec-title {
+      font-size:.7rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:.1em; color:var(--accent2);
+      margin:1.4rem 0 .9rem;
+      display:flex; align-items:center; gap:.5rem;
+    }
+    .sec-title:first-child { margin-top:0; }
+    .sec-title::after {
+      content:""; flex:1; height:1px; background:var(--border);
+    }
+
+    .info-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+      gap:.8rem 1.4rem;
+    }
+    .info-item { display:flex; flex-direction:column; gap:.18rem; }
+    .info-label {
+      font-size:.68rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:.06em; color:var(--muted);
+    }
+    .info-value { font-size:.92rem; font-weight:500; color:var(--text); }
+
+    .card-footer {
+      background:#f0fdf4; border-top:1px solid var(--border);
+      padding:.9rem 1.8rem;
+      display:flex; align-items:center; gap:.8rem; flex-wrap:wrap;
+    }
+    .footer-note { font-size:.77rem; color:var(--muted); flex:1; }
+
+    .btn-back {
+      background:var(--green-light); color:var(--accent2);
+      border:1.5px solid rgba(22,163,74,.3); border-radius:9px;
+      padding:.45rem .9rem;
+      font-family:'DM Sans',sans-serif; font-size:.82rem; font-weight:600;
+      cursor:pointer; transition:background .18s;
+      display:inline-flex; align-items:center; gap:.3rem;
+    }
+    .btn-back:hover { background:#bbf7d0; }
+
+    /* ===== FOOTER ===== */
+    .site-footer {
+      text-align:center; padding:1.3rem;
+      font-size:.77rem; color:var(--muted);
+      border-top:1px solid var(--border); background:var(--card);
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width:520px) {
+      .search-box-wrap { flex-direction:column; }
+      .btn-search { width:100%; }
+      .card-header { flex-direction:column; text-align:center; }
+      .c-badges { justify-content:center; }
+      .info-grid { grid-template-columns:1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="logo-box"><img src="logo.png" alt="Logo" style="width:40px;height:40px;object-fit:cover;border-radius:50%"/></div>
+    <div class="header-text">
+      <h1>OIS Portal</h1>
+      <p>Office Information System</p>
+    </div>
+    <span class="header-badge">Client Lookup</span>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main-wrap">
+
+    <!-- Search -->
+    <div class="search-section">
+      <span class="search-icon">🔎</span>
+      <h2>Check Your Record</h2>
+      <p>Enter your name or Client ID to view your encoded information.</p>
+
+      <div class="search-box-wrap">
+        <div class="search-input-group">
+          <span class="s-icon">🔍</span>
+          <input
+            type="text" id="searchInput"
+            placeholder="e.g. Dela Cruz Juan  or  2026040001"
+            autocomplete="off"
+            onkeydown="if(event.key==='Enter') doSearch()"
+          />
+        </div>
+        <button class="btn-search" onclick="doSearch()">Search</button>
+      </div>
+      <p class="search-hint">You can search by: Last Name, First Name, Full Name, or Client ID</p>
+    </div>
+
+    <!-- Results -->
+    <div class="result-area">
+
+      <!-- Loading -->
+      <div class="loading-state" id="loadingState">
+        <div class="spinner"></div>
+        <p>Searching records…</p>
+      </div>
+
+      <!-- Not Found -->
+      <div class="not-found-state" id="notFoundState">
+        <div class="nf-icon">📭</div>
+        <h3>No Record Found</h3>
+        <p>
+          We couldn't find any client matching "<strong id="notFoundQuery"></strong>".<br/>
+          Please check your spelling, or contact the office if you believe your information has been encoded.
+        </p>
+      </div>
+
+      <!-- Multiple Results -->
+      <div class="multi-results" id="multiResults">
+        <h3 id="multiTitle"></h3>
+        <div class="result-list" id="resultList"></div>
+        <button class="btn-back" style="margin-top:1rem" onclick="resetView()">← Back to Search</button>
+      </div>
+
+      <!-- Single Client Card -->
+      <div class="client-card" id="clientCard">
+        <div class="card-header">
+          <div class="c-avatar" id="cardAvatar">?</div>
+          <div class="c-name-area">
+            <h3 id="cardName">—</h3>
+            <div class="c-badges">
+              <span class="badge b-id" id="cardIdBadge"></span>
+              <span class="badge" id="cardAssistBadge" style="display:none"></span>
+              <span class="badge" id="cardStatusBadge"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+
+          <div class="sec-title">📍 Address &amp; Contact</div>
+          <div class="info-grid">
+            <div class="info-item"><span class="info-label">Barangay</span><span class="info-value" id="cardBarangay">—</span></div>
+            <div class="info-item"><span class="info-label">Street</span><span class="info-value" id="cardStreet">—</span></div>
+            <div class="info-item"><span class="info-label">Contact No.</span><span class="info-value" id="cardContact">—</span></div>
+          </div>
+
+          <div class="sec-title">👤 Personal Information</div>
+          <div class="info-grid">
+            <div class="info-item"><span class="info-label">Birthdate</span><span class="info-value" id="cardBirthdate">—</span></div>
+            <div class="info-item"><span class="info-label">Age</span><span class="info-value" id="cardAge">—</span></div>
+            <div class="info-item"><span class="info-label">Sex</span><span class="info-value" id="cardSex">—</span></div>
+            <div class="info-item"><span class="info-label">Civil Status</span><span class="info-value" id="cardCivil">—</span></div>
+            <div class="info-item"><span class="info-label">No. of Family Members</span><span class="info-value" id="cardFamily">—</span></div>
+            <div class="info-item"><span class="info-label">Occupation</span><span class="info-value" id="cardOccupation">—</span></div>
+            <div class="info-item"><span class="info-label">Monthly Salary</span><span class="info-value" id="cardSalary">—</span></div>
+          </div>
+
+          <div class="sec-title">📋 Assistance Details</div>
+          <div class="info-grid">
+            <div class="info-item"><span class="info-label">Type of Assistance</span><span class="info-value" id="cardAssistance">—</span></div>
+            <div class="info-item"><span class="info-label">Assistance Status</span><span class="info-value" id="cardStatus">—</span></div>
+            <div class="info-item" id="cardClaimedDateItem" style="display:none"><span class="info-label">📅 Date Claimed</span><span class="info-value" id="cardClaimedDate" style="color:#15803d;font-weight:600">—</span></div>
+          </div>
+
+        </div>
+
+        <div class="card-footer">
+          <span class="footer-note">ℹ️ If any information is incorrect, please contact the office to request an update.</span>
+          <button class="btn-back" onclick="resetView()">← Search Again</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    OIS Portal — Office Information System &nbsp;|&nbsp; Client Record Lookup &nbsp;|&nbsp; 2026
+  </footer>
+
+<script type="module">
+import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { firebaseConfig }  from "./js/firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+let allClients = [];
+
+// Pre-load on page open for instant search
+(async () => {
+  try {
+    const snap = await getDocs(collection(db, "clients"));
+    allClients  = snap.docs.map(d => ({ firestoreId: d.id, ...d.data() }));
+  } catch(e) { console.error("Load error:", e); }
+})();
+
+// ---- Helpers ----
+const $ = id => document.getElementById(id);
+const show     = id => $(id).style.display = "block";
+const showFlex = id => $(id).style.display = "flex";
+const hide     = id => $(id).style.display = "none";
+
+window.resetView = () => {
+  hide("loadingState"); hide("notFoundState");
+  hide("clientCard"); hide("multiResults");
+  $("searchInput").value = "";
+  $("searchInput").focus();
+};
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function fmtBirthdate(bd) {
+  if (!bd) return "—";
+  const p = bd.split("-");
+  if (p.length === 3) return `${MONTHS[parseInt(p[1],10)-1]||p[1]} ${parseInt(p[2],10)}, ${p[0]}`;
+  return bd;
+}
+
+function normalizeAssist(a) {
+  if (!a) return null;
+  const m = { burial:"Burial", medical:"Medical", educational:"Educational", calamity:"Calamity", solicitation:"Solicitation" };
+  return m[String(a).trim().toLowerCase()] || String(a).trim() || null;
+}
+
+function assistBadgeClass(a) {
+  return { Burial:"b-burial", Medical:"b-medical", Educational:"b-edu", Calamity:"b-calamity", Solicitation:"b-solicitation" }[a] || "b-id";
+}
+
+function statusBadgeClass(s) {
+  return { "Claimed":"b-claimed","Not Claimed":"b-not","In Process":"b-process","Duplicate":"b-dup" }[s] || "b-not";
+}
+
+// ---- Populate single card ----
+function showCard(c) {
+  hide("multiResults"); hide("notFoundState"); hide("loadingState");
+
+  const assist  = normalizeAssist(c.assistance);
+  const status  = c.status || "Not Claimed";
+  const full    = `${c.lastName || ""}, ${c.firstName || ""} ${c.middleName || ""} ${c.extraName || ""}`.replace(/\s+/g," ").trim();
+
+  $("cardAvatar").textContent    = (c.lastName?.[0] || "?").toUpperCase();
+  $("cardName").textContent      = full;
+  $("cardIdBadge").textContent   = c.clientId || "—";
+
+  // Assistance badge
+  const ab = $("cardAssistBadge");
+  if (assist) {
+    ab.textContent = assist;
+    ab.className   = `badge ${assistBadgeClass(assist)}`;
+    ab.style.display = "inline-block";
+  } else {
+    ab.style.display = "none";
+  }
+
+  // Status badge
+  const sb = $("cardStatusBadge");
+  sb.textContent = status;
+  sb.className   = `badge ${statusBadgeClass(status)}`;
+
+  $("cardBarangay").textContent   = c.barangay    || "—";
+  $("cardStreet").textContent     = c.street      || "—";
+  $("cardContact").textContent    = c.contact     || "—";
+  $("cardBirthdate").textContent  = fmtBirthdate(c.birthdate);
+  $("cardAge").textContent        = c.age != null  ? `${c.age} years old` : "—";
+  $("cardSex").textContent        = c.sex         || "—";
+  $("cardCivil").textContent      = c.civilStatus || "—";
+  $("cardFamily").textContent     = c.familyMembers != null ? `${c.familyMembers} member(s)` : "—";
+  $("cardOccupation").textContent = c.occupation  || "—";
+  $("cardSalary").textContent     = c.salary != null ? `₱${Number(c.salary).toLocaleString("en-PH")}` : "—";
+  $("cardAssistance").textContent = assist || "Not specified";
+  $("cardStatus").textContent     = status;
+
+  // Show claimed date if status is Claimed
+  const cdItem = $("cardClaimedDateItem");
+  const cdVal  = $("cardClaimedDate");
+  if (status === "Claimed" && c.claimedDate) {
+    const cd = c.claimedDate.toDate ? c.claimedDate.toDate() : new Date(c.claimedDate);
+    cdVal.textContent  = cd.toLocaleDateString("en-PH",{year:"numeric",month:"long",day:"numeric"});
+    cdItem.style.display = "flex";
+    cdItem.style.flexDirection = "column";
+  } else {
+    cdItem.style.display = "none";
+  }
+
+  show("clientCard");
+}
+
+// ---- Multiple results list ----
+function showMulti(results, query) {
+  hide("loadingState"); hide("notFoundState"); hide("clientCard");
+  $("multiTitle").textContent = `${results.length} record(s) found for "${query}" — tap to view details:`;
+
+  $("resultList").innerHTML = results.map((c, i) => {
+    const assist = normalizeAssist(c.assistance);
+    const status = c.status || "Not Claimed";
+    const full   = `${c.lastName || ""}, ${c.firstName || ""} ${c.middleName || ""}`.trim();
+    const init   = (c.lastName?.[0] || "?").toUpperCase();
+    return `
+      <div class="result-item" onclick="window._pick(${i})">
+        <div class="ri-avatar">${init}</div>
+        <div class="ri-info">
+          <div class="ri-name">${full}</div>
+          <div class="ri-meta">
+            <span class="badge b-id" style="font-size:.68rem">${c.clientId||"—"}</span>
+            ${assist?`<span class="badge ${assistBadgeClass(assist)}" style="font-size:.68rem">${assist}</span>`:""}
+            <span class="badge ${statusBadgeClass(status)}" style="font-size:.68rem">${status}</span>
+            <span>${c.barangay||""}</span>
+          </div>
+        </div>
+        <div class="ri-arrow">›</div>
+      </div>`;
+  }).join("");
+
+  window._searchResults = results;
+  window._pick = i => showCard(window._searchResults[i]);
+  show("multiResults");
+}
+
+// ---- MAIN SEARCH ----
+window.doSearch = async () => {
+  const raw = $("searchInput").value.trim();
+  if (!raw) return;
+
+  hide("notFoundState"); hide("clientCard"); hide("multiResults");
+  show("loadingState");
+
+  await new Promise(r => setTimeout(r, 300)); // spinner UX
+
+  const q = raw.toLowerCase();
+  const results = allClients.filter(c => {
+    const n1 = `${c.lastName||""} ${c.firstName||""} ${c.middleName||""}`.toLowerCase();
+    const n2 = `${c.firstName||""} ${c.lastName||""}`.toLowerCase();
+    const id = (c.clientId||"").toLowerCase();
+    return n1.includes(q) || n2.includes(q) || id.includes(q);
+  });
+
+  hide("loadingState");
+
+  if (!results.length) {
+    $("notFoundQuery").textContent = raw;
+    show("notFoundState");
+  } else if (results.length === 1) {
+    showCard(results[0]);
+  } else {
+    showMulti(results, raw);
+  }
+};
+</script>
+
+</body>
+</html>

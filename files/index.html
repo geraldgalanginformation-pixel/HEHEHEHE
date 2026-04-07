@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Office Information System – Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); overflow:hidden; }
+    .login-wrap { position:relative; z-index:2; width:100%; max-width:440px; padding:0 1.5rem; }
+    .login-card {
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:2.8rem 2.5rem;
+      box-shadow:0 20px 60px rgba(20,67,42,.15);
+      animation: slideUp .5s ease;
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+    .login-badge { display:flex; align-items:center; gap:.7rem; margin-bottom:2rem; }
+    .login-badge .icon { width:52px; height:52px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:#fff; box-shadow:0 2px 8px rgba(22,163,74,.2); }
+    .login-badge .sys-name { font-family:'Syne',sans-serif; font-weight:800; font-size:1rem; color:var(--text); line-height:1.2; }
+    .login-badge .sys-name span { display:block; font-size:.7rem; font-weight:400; color:var(--muted); font-family:'DM Sans',sans-serif; }
+    h2 { font-family:'Syne',sans-serif; font-size:1.7rem; font-weight:800; margin:0 0 .4rem; color:var(--text); }
+    .sub { color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+    .form-group { margin-bottom:1.2rem; }
+    label { display:block; font-size:.8rem; font-weight:600; color:var(--muted); margin-bottom:.45rem; text-transform:uppercase; letter-spacing:.06em; }
+    input[type=email], input[type=password] {
+      width:100%; padding:.8rem 1rem; border-radius:10px;
+      background:var(--input-bg); border:1.5px solid var(--border);
+      color:var(--text); font-family:'DM Sans',sans-serif; font-size:.95rem;
+      outline:none; transition:border .2s, box-shadow .2s;
+      box-sizing:border-box;
+    }
+    input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(22,163,74,.12); }
+    .btn-login {
+      width:100%; padding:.9rem; border:none; border-radius:10px;
+      background:linear-gradient(135deg,#16a34a,#15803d); color:#fff;
+      font-family:'Syne',sans-serif;
+      font-size:1rem; font-weight:700; cursor:pointer; margin-top:.6rem;
+      transition:opacity .2s, transform .1s;
+      box-shadow:0 4px 14px rgba(22,163,74,.35);
+    }
+    .btn-login:hover { opacity:.9; transform:translateY(-1px); }
+    .err-msg { background:#fee2e2; border:1px solid #fecaca; color:#dc2626; border-radius:8px; padding:.7rem 1rem; font-size:.88rem; margin-bottom:1rem; display:none; }
+    .orb { position:fixed; border-radius:50%; filter:blur(90px); opacity:.25; pointer-events:none; }
+    .orb1 { width:500px;height:500px;background:#86efac;top:-150px;left:-150px; }
+    .orb2 { width:400px;height:400px;background:#bbf7d0;bottom:-120px;right:-120px; }
+  </style>
+</head>
+<body>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-badge">
+        <div class="icon"><img src="logo.png" alt="Logo" style="width:48px;height:48px;object-fit:cover;border-radius:50%"/></div>
+        <div class="sys-name">OIS Portal<span>Office Information System</span></div>
+      </div>
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to access your dashboard.</p>
+      <div class="err-msg" id="errMsg"></div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="you@office.gov.ph"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="••••••••"/>
+      </div>
+      <button class="btn-login" onclick="doLogin()">Sign In →</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { firebaseConfig } from "./js/firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Only run once — prevents redirect loop
+    const unsub = onAuthStateChanged(auth, async user => {
+      unsub();
+      if (user) {
+        try {
+          const snap = await getDoc(doc(db, "users", user.uid));
+          if (snap.exists()) {
+            const role = snap.data().role;
+            window.location.href = role === "admin" ? "pages/admin-dashboard.html" : "pages/user-dashboard.html";
+          }
+        } catch(e) { console.error(e); }
+      }
+    });
+
+    window.doLogin = async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass  = document.getElementById("loginPass").value;
+      const err   = document.getElementById("errMsg");
+      err.style.display = "none";
+      if (!email || !pass) { err.textContent="Please fill in all fields."; err.style.display="block"; return; }
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        const snap = await getDoc(doc(db, "users", cred.user.uid));
+        const role = snap.data()?.role;
+        window.location.href = role === "admin" ? "pages/admin-dashboard.html" : "pages/user-dashboard.html";
+      } catch(e) {
+        err.textContent = "Invalid email or password.";
+        err.style.display = "block";
+      }
+    };
+  </script>
+</body>
+</html>
